@@ -29,4 +29,4 @@ Data audit → cleaning → exploratory analysis → RFM → log1p transformatio
 ## Limitations
 Historical data (December 2010–December 2011); final month is partial. Missing customer IDs, cancellations and nonpositive purchases are excluded. Currency is not explicitly specified in the source. Clustering does not establish causal marketing impact.
 
-Dataset access: use the original course CSV or the [UCI Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail). The raw CSV is not included in this repository. Customer-level exports can be regenerated from the notebook.
+Dataset access: use the original course CSV or the [UCI Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail). The raw 45.6 MB CSV is not included; download the dataset and save it as `OnlineRetail (3).csv` beside the notebook. Results above are from the original capstone.
