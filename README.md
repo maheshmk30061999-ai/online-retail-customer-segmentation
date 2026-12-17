@@ -1,0 +1,32 @@
+# Online Retail Purchase Analysis & Customer Segmentation
+
+End-to-end retail analytics capstone using Python, pandas, visualization, RFM and K-Means clustering.
+
+## Key findings
+- 541,909 raw transaction lines; 392,692 valid purchase lines.
+- 18,532 distinct orders from 4,338 customers.
+- Total cleaned purchase revenue: 8,887,208.89 dataset monetary units.
+- Top 10% of customers contributed 61.45% of cleaned revenue.
+- Four customer segments: Champions (699), Regular / Loyal (1,178), Emerging (826), At Risk (1,635).
+- Champions contributed 64.45% of cleaned revenue.
+- Silhouette score: 0.3368 for k=4; k=2 scored 0.4341. Four clusters were selected for business interpretability.
+
+## Workflow
+Data audit → cleaning → exploratory analysis → RFM → log1p transformation → StandardScaler → K-Means → cluster profiling and model export.
+
+## Run the project
+1. Install dependencies: `pip install -r requirements.txt`.
+2. Open `Online_Retail_Customer_Segmentation.ipynb` in Jupyter or Google Colab.
+3. Place `OnlineRetail (3).csv` alongside the notebook or upload it when prompted in Colab.
+4. Run all cells to reproduce analysis and exports.
+
+## Files
+- Notebook: original analysis, code, charts and outputs.
+- Cluster profiles and customer segments: exported results.
+- Joblib model: fitted preprocessing and clustering pipeline; accepts RFM features, not raw invoices. Only load trusted joblib files.
+- PDFs: original analysis and submission report.
+
+## Limitations
+Historical data (December 2010–December 2011); final month is partial. Missing customer IDs, cancellations and nonpositive purchases are excluded. Currency is not explicitly specified in the source. Clustering does not establish causal marketing impact.
+
+Dataset access: use the original course CSV or the [UCI Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail). The raw CSV is not included in this repository. Customer-level exports can be regenerated from the notebook.
