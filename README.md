@@ -4,6 +4,10 @@
 
 An end-to-end retail analytics portfolio addressing two business questions: **what drives purchase revenue, and how can customer buying patterns inform retention strategies?**
 
+[SQL analysis](Online_Retail_Analysis.sql) · [Python notebook](Online_Retail_Customer_Segmentation.ipynb) · [Validated KPI results](KPI_Validation.md) · [Capstone report](Online_Retail_Submission_Report.pdf)
+
+![Monthly purchase revenue and customer revenue concentration, calculated from the original CSV](assets/retail_insights.png)
+
 ## Project results
 
 | Metric | Original capstone result |
@@ -15,8 +19,19 @@ An end-to-end retail analytics portfolio addressing two business questions: **wh
 | Cleaned purchase revenue | 8,887,208.89 |
 | Revenue from top 10% of customers | 61.45% |
 | K-Means customer segments | 4 |
+| Average order value | 479.56 |
+| Repeat customer rate | 65.58% |
 
-Revenue is in dataset monetary units; refunds and cancellations are excluded.
+Revenue is in dataset monetary units; refunds and cancellations are excluded. **Eight core KPIs were independently recomputed from the original CSV and matched the historical capstone results.** See the [validation report](KPI_Validation.md).
+
+## Business findings and recommendations
+
+| Observed finding | Suggested business action |
+| :--- | :--- |
+| November 2011 peaked at 1.16M in revenue | Plan inventory and staffing before observed peak demand; validate against newer history. |
+| UK represented 81.97% of cleaned revenue | Monitor market concentration and evaluate opportunities in other markets. |
+| Top 10% of customers contributed 61.45% of revenue | Prioritize high-value customer retention and track concentration risk. |
+| 65.58% of customers placed multiple orders | Evaluate first-to-second purchase nudges and repeat-buyer engagement. |
 
 ### Customer segmentation
 
@@ -83,13 +98,16 @@ The selected model's silhouette score is **0.3368**; two clusters scored **0.434
 | [Online_Retail_Submission_Report.pdf](Online_Retail_Submission_Report.pdf) | Project methodology and findings |
 | [Online_Retail_Customer_Segmentation.pdf](Online_Retail_Customer_Segmentation.pdf) | Notebook report |
 | [requirements.txt](requirements.txt) | Python dependencies |
+| [KPI_Validation.md](KPI_Validation.md) | Eight independently reproduced original-data KPI checks |
+| [reproduce_insights.py](reproduce_insights.py) | Recreate the aggregate KPI report and chart from the original CSV |
 
 ## Reproduce the analysis
 
 1. Obtain the original course CSV or the [UCI Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail). The raw 45.6 MB CSV is not included. Save the original-format CSV as `OnlineRetail (3).csv`.
 2. **SQL:** import the CSV into `dbo.OnlineRetail` using SQL Server Management Studio (SSMS), following the data types in the SQL script. Execute the full script in one session.
 3. **Python:** install dependencies with `pip install -r requirements.txt`. Open the notebook in Jupyter or Colab, provide the dataset and run all cells.
-4. The saved model accepts numeric RFM features, not raw invoice lines. Only load trusted joblib files.
+4. **Evidence check:** run `python reproduce_insights.py "OnlineRetail (3).csv"` from the repository root to recreate the KPI report and chart. This is a pandas validation, not a SQL Server execution test.
+5. The saved model accepts numeric RFM features, not raw invoice lines. Only load trusted joblib files.
 
 ## Analysis limitations
 
