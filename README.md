@@ -1,39 +1,100 @@
-# Online Retail Purchase Analysis & Customer Segmentation
+# Online Retail Analytics & Customer Segmentation
 
-End-to-end retail analytics capstone using Microsoft SQL Server (T-SQL), Python, pandas, visualization, RFM and K-Means clustering.
+**SQL Server (T-SQL) · Python · pandas · scikit-learn · RFM · K-Means**
 
-## Key findings
-- 541,909 raw transaction lines; 392,692 valid purchase lines.
-- 18,532 distinct orders from 4,338 customers.
-- Total cleaned purchase revenue: 8,887,208.89 dataset monetary units.
-- Top 10% of customers contributed 61.45% of cleaned revenue.
-- Four customer segments: Champions (699), Regular / Loyal (1,178), Emerging (826), At Risk (1,635).
-- Champions contributed 64.45% of cleaned revenue.
-- Silhouette score: 0.3368 for k=4; k=2 scored 0.4341. Four clusters were selected for business interpretability.
+An end-to-end retail analytics portfolio addressing two business questions: **what drives purchase revenue, and how can customer buying patterns inform retention strategies?**
 
-## Workflow
-Data audit → cleaning → exploratory analysis → RFM → log1p transformation → StandardScaler → K-Means → cluster profiling and model export.
+## Project results
 
-## Run the project
-1. Install dependencies: `pip install -r requirements.txt`.
-2. Open `Online_Retail_Customer_Segmentation.ipynb` in Jupyter or Google Colab.
-3. Place `OnlineRetail (3).csv` alongside the notebook or upload it when prompted in Colab.
-4. Run all cells to reproduce analysis and exports.
+| Metric | Original capstone result |
+| :--- | ---: |
+| Raw transaction lines | 541,909 |
+| Valid purchase lines | 392,692 |
+| Distinct orders | 18,532 |
+| Unique customers | 4,338 |
+| Cleaned purchase revenue | 8,887,208.89 |
+| Revenue from top 10% of customers | 61.45% |
+| K-Means customer segments | 4 |
 
-## SQL Server analysis
+Revenue is in dataset monetary units; refunds and cancellations are excluded.
 
-[Online_Retail_Analysis.sql](Online_Retail_Analysis.sql) contains 12 business queries covering data audit, cleaning, KPIs, monthly revenue, country and product performance, customer rankings, repeat purchases, average order value and RFM features using CTEs, joins, aggregations and window functions.
+### Customer segmentation
 
-Import the CSV into `dbo.OnlineRetail` in SQL Server Management Studio (SSMS) using the original column names and types described in the script. Run the script in one session. The SQL queries are a companion to the original Python capstone; the published metrics were computed in Python.
+| Segment | Customers | Revenue share |
+| :--- | ---: | ---: |
+| Champions | 699 | 64.45% |
+| Regular / Loyal | 1,178 | 24.05% |
+| Emerging | 826 | 5.17% |
+| At Risk | 1,635 | 6.33% |
 
-## Files
-- SQL script: T-SQL business analysis and RFM feature engineering.
-- Notebook: original analysis, code, charts and outputs.
-- Cluster profiles and customer segments: exported results.
-- Joblib model: fitted preprocessing and clustering pipeline; accepts RFM features, not raw invoices. Only load trusted joblib files.
-- PDFs: original analysis and submission report.
+**Business insight:** Champions account for about 16% of customers but contribute 64.45% of cleaned purchase revenue, supporting targeted retention rather than blanket discounts.
 
-## Limitations
-Historical data (December 2010–December 2011); final month is partial. Missing customer IDs, cancellations and nonpositive purchases are excluded. Currency is not explicitly specified in the source. Clustering does not establish causal marketing impact.
+## Analysis workflow
 
-Dataset access: use the original course CSV or the [UCI Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail). The raw 45.6 MB CSV is not included; download the dataset and save it as `OnlineRetail (3).csv` beside the notebook. Results above are from the original capstone.
+```mermaid
+flowchart LR
+    A[Raw invoices] --> B[Data audit and cleaning]
+    B --> C[SQL business analysis]
+    B --> D[Python EDA and RFM]
+    D --> E[Log transform and scaling]
+    E --> F[K-Means clustering]
+    F --> G[Segment profiles and model]
+```
+
+## SQL Server: business analytics
+
+**[View the complete SQL script →](Online_Retail_Analysis.sql)**
+
+20 analyses grouped into core reporting and advanced customer analytics.
+
+| Business questions | SQL techniques |
+| :--- | :--- |
+| What data quality problems affect revenue? | NULL checks, CASE, DISTINCT, temporary tables |
+| How do sales and average order value change? | GROUP BY, aggregations, LAG, running SUM |
+| Which products and countries perform best? | PARTITION BY, ROW_NUMBER |
+| Which customers generate the most revenue? | CTEs, ranking, cumulative revenue contribution |
+| How many customers return, and how quickly? | JOIN, first-purchase dates, cohort retention, order sequencing |
+| Which customers should be prioritized? | RFM features, NTILE quintiles, rule-based segmentation |
+| Where are cancellations concentrated? | Conditional aggregation, line-level cancellation rates |
+
+The SQL script is a companion to the original Python capstone. Its rule-based RFM segments are separate from the fitted K-Means clusters. The advanced SQL queries have not yet been executed against SQL Server; the reported numerical results above are from the original Python analysis.
+
+## Python: customer segmentation
+
+[Open the original Jupyter notebook, including outputs and charts](Online_Retail_Customer_Segmentation.ipynb).
+
+- Audited missing IDs, duplicates, cancellations and invalid prices or quantities.
+- Built Recency, Frequency and Monetary customer features.
+- Applied log1p transformation and StandardScaler before K-Means.
+- Compared cluster counts from 2 to 6 using silhouette and Davies–Bouldin scores.
+- Selected four interpretable marketing groups; exported the fitted model and segment data.
+
+The selected model's silhouette score is **0.3368**; two clusters scored **0.4341**. Four groups were chosen for business interpretability, not maximum silhouette.
+
+## Repository files
+
+| File | Purpose |
+| :--- | :--- |
+| [Online_Retail_Analysis.sql](Online_Retail_Analysis.sql) | SQL Server business analytics |
+| [Online_Retail_Customer_Segmentation.ipynb](Online_Retail_Customer_Segmentation.ipynb) | Original Python code, charts and outputs |
+| [Online_Retail_Cluster_Profiles.csv](Online_Retail_Cluster_Profiles.csv) | Aggregated segment metrics |
+| [Online_Retail_Customer_Segments.csv](Online_Retail_Customer_Segments.csv) | Customer-level segmentation output |
+| [Online_Retail_KMeans_RFM_Model.joblib](Online_Retail_KMeans_RFM_Model.joblib) | Fitted preprocessing and clustering pipeline |
+| [Online_Retail_Submission_Report.pdf](Online_Retail_Submission_Report.pdf) | Project methodology and findings |
+| [Online_Retail_Customer_Segmentation.pdf](Online_Retail_Customer_Segmentation.pdf) | Notebook report |
+| [requirements.txt](requirements.txt) | Python dependencies |
+
+## Reproduce the analysis
+
+1. Obtain the original course CSV or the [UCI Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail). The raw 45.6 MB CSV is not included. Save the original-format CSV as `OnlineRetail (3).csv`.
+2. **SQL:** import the CSV into `dbo.OnlineRetail` using SQL Server Management Studio (SSMS), following the data types in the SQL script. Execute the full script in one session.
+3. **Python:** install dependencies with `pip install -r requirements.txt`. Open the notebook in Jupyter or Colab, provide the dataset and run all cells.
+4. The saved model accepts numeric RFM features, not raw invoice lines. Only load trusted joblib files.
+
+## Analysis limitations
+
+- Historical transactions cover December 2010 to 9 December 2011; the final month is partial.
+- Cleaning excludes missing customer IDs, cancellations and nonpositive purchases. Revenue is not net revenue.
+- Data import, floating-point arithmetic, SQL collation and software versions may affect exact reproduction.
+- Clusters and retrospective cohort patterns are descriptive; marketing recommendations require testing.
+
