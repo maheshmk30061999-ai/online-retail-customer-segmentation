@@ -1,6 +1,6 @@
 # Online Retail Purchase Analysis & Customer Segmentation
 
-End-to-end retail analytics capstone using Python, pandas, visualization, RFM and K-Means clustering.
+End-to-end retail analytics capstone using Microsoft SQL Server (T-SQL), Python, pandas, visualization, RFM and K-Means clustering.
 
 ## Key findings
 - 541,909 raw transaction lines; 392,692 valid purchase lines.
@@ -20,7 +20,14 @@ Data audit → cleaning → exploratory analysis → RFM → log1p transformatio
 3. Place `OnlineRetail (3).csv` alongside the notebook or upload it when prompted in Colab.
 4. Run all cells to reproduce analysis and exports.
 
+## SQL Server analysis
+
+[Online_Retail_Analysis.sql](Online_Retail_Analysis.sql) contains 12 business queries covering data audit, cleaning, KPIs, monthly revenue, country and product performance, customer rankings, repeat purchases, average order value and RFM features using CTEs, joins, aggregations and window functions.
+
+Import the CSV into `dbo.OnlineRetail` in SQL Server Management Studio (SSMS) using the original column names and types described in the script. Run the script in one session. The SQL queries are a companion to the original Python capstone; the published metrics were computed in Python.
+
 ## Files
+- SQL script: T-SQL business analysis and RFM feature engineering.
 - Notebook: original analysis, code, charts and outputs.
 - Cluster profiles and customer segments: exported results.
 - Joblib model: fitted preprocessing and clustering pipeline; accepts RFM features, not raw invoices. Only load trusted joblib files.
