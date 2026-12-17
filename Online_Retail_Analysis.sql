@@ -1,4 +1,7 @@
--- ONLINE RETAIL | Business analytics and customer RFM
+-- ============================================================================
+-- ONLINE RETAIL | SQL SERVER ANALYTICS PORTFOLIO
+-- 20 analyses: Data quality, performance, customer behaviour and segmentation
+-- ============================================================================
 -- Database: Microsoft SQL Server (T-SQL)
 -- Setup: In SSMS, use Tasks > Import Flat File to import OnlineRetail (3).csv
 -- into dbo.OnlineRetail in your chosen database, with the original eight columns.
@@ -7,6 +10,10 @@
 -- UnitPrice decimal(19,6), CustomerID int NULL, Country nvarchar(100).
 -- Check date parsing and missing values during import. Execute the entire script
 -- in one session. Only temporary tables are created; the raw table is unchanged.
+
+-- ============================================================================
+-- CORE ANALYTICS AND RFM FEATURES
+-- ============================================================================
 
 -- 1. Raw data quality (categories can overlap)
 SELECT COUNT_BIG(*) AS RawLines,
@@ -123,6 +130,192 @@ SELECT o.CustomerID, o.InvoiceNo, ROUND(o.OrderValue, 2) AS OrderValue,
 FROM #Orders AS o
 INNER JOIN #RFM AS r ON o.CustomerID = r.CustomerID
 ORDER BY o.CustomerID, o.InvoiceNo;
+
+
+-- ============================================================================
+-- ADVANCED BUSINESS ANALYTICS
+-- ============================================================================
+
+-- 13. Month-over-month revenue growth and running total
+-- The final month is incomplete; its growth rate is deliberately NULL.
+WITH Monthly AS (
+    SELECT DATEFROMPARTS(YEAR(InvoiceDate), MONTH(InvoiceDate), 1) AS SalesMonth,
+           SUM(Revenue) AS Revenue
+    FROM #Purchases
+    GROUP BY DATEFROMPARTS(YEAR(InvoiceDate), MONTH(InvoiceDate), 1)
+),
+Trends AS (
+    SELECT SalesMonth, Revenue,
+           LAG(Revenue) OVER (ORDER BY SalesMonth) AS PreviousRevenue,
+           SUM(Revenue) OVER (ORDER BY SalesMonth ROWS UNBOUNDED PRECEDING)
+               AS RunningRevenue
+    FROM Monthly
+),
+Coverage AS (
+    SELECT MIN(CAST(InvoiceDate AS date)) AS FirstDate,
+           MAX(CAST(InvoiceDate AS date)) AS LastDate
+    FROM #Purchases
+)
+SELECT t.SalesMonth, ROUND(t.Revenue, 2) AS Revenue,
+       ROUND(t.RunningRevenue, 2) AS CumulativeRevenue,
+       CASE WHEN t.SalesMonth <= c.FirstDate AND DAY(c.FirstDate) > 1
+                 OR EOMONTH(t.SalesMonth) > c.LastDate THEN 'Partial'
+            ELSE 'Complete' END AS MonthCoverage,
+       CASE WHEN EOMONTH(t.SalesMonth) <= c.LastDate
+                 AND DATEADD(month, -1, t.SalesMonth) >= c.FirstDate
+            THEN ROUND(100.0 * (t.Revenue - t.PreviousRevenue)
+                         / NULLIF(t.PreviousRevenue, 0), 2) END AS MoMGrowthPct
+FROM Trends AS t CROSS JOIN Coverage AS c
+ORDER BY t.SalesMonth;
+
+-- 14. Top three products in each country (rank by revenue)
+WITH ProductSales AS (
+    SELECT Country, StockCode, SUM(Revenue) AS Revenue,
+           SUM(CAST(Quantity AS bigint)) AS UnitsSold
+    FROM #Purchases
+    GROUP BY Country, StockCode
+),
+RankedProducts AS (
+    SELECT *, ROW_NUMBER() OVER
+           (PARTITION BY Country ORDER BY Revenue DESC, StockCode) AS ProductRank
+    FROM ProductSales
+)
+SELECT Country, StockCode, ProductRank, UnitsSold, ROUND(Revenue, 2) AS Revenue
+FROM RankedProducts
+WHERE ProductRank <= 3
+ORDER BY Country, ProductRank;
+
+-- 15. Pareto analysis: cumulative customer revenue contribution
+WITH RankedCustomers AS (
+    SELECT CustomerID, Monetary,
+           ROW_NUMBER() OVER (ORDER BY Monetary DESC, CustomerID) AS CustomerRank,
+           COUNT(*) OVER () AS CustomerCount,
+           SUM(Monetary) OVER () AS TotalRevenue,
+           SUM(Monetary) OVER (ORDER BY Monetary DESC, CustomerID
+                              ROWS UNBOUNDED PRECEDING) AS CumulativeRevenue
+    FROM #RFM
+)
+SELECT CustomerID, CustomerRank, Monetary,
+       ROUND(100.0 * CustomerRank / NULLIF(CustomerCount, 0), 2) AS CustomerPct,
+       ROUND(100.0 * CumulativeRevenue / NULLIF(TotalRevenue, 0), 2) AS CumulativeRevenuePct
+FROM RankedCustomers
+ORDER BY CustomerRank;
+
+-- 16. New vs returning monthly customers
+-- "New" means first observed purchase in this dataset, not necessarily lifetime first.
+WITH FirstPurchase AS (
+    SELECT CustomerID, MIN(LastPurchaseDate) AS FirstOrder
+    FROM #Orders
+    GROUP BY CustomerID
+),
+CustomerMonths AS (
+    SELECT DISTINCT CustomerID,
+           DATEFROMPARTS(YEAR(LastPurchaseDate), MONTH(LastPurchaseDate), 1) AS SalesMonth
+    FROM #Orders
+)
+SELECT m.SalesMonth,
+       SUM(CASE WHEN m.SalesMonth = DATEFROMPARTS(YEAR(f.FirstOrder), MONTH(f.FirstOrder), 1)
+                THEN 1 ELSE 0 END) AS NewCustomers,
+       SUM(CASE WHEN m.SalesMonth > DATEFROMPARTS(YEAR(f.FirstOrder), MONTH(f.FirstOrder), 1)
+                THEN 1 ELSE 0 END) AS ReturningCustomers,
+       COUNT(*) AS ActiveCustomers
+FROM CustomerMonths AS m
+JOIN FirstPurchase AS f ON f.CustomerID = m.CustomerID
+GROUP BY m.SalesMonth
+ORDER BY m.SalesMonth;
+
+-- 17. Monthly acquisition cohorts and customer retention
+-- Retention = active customers in month N / original cohort size.
+-- Only observed activity is returned; absent cohort-month rows mean no activity
+-- or a month outside the observation window. Do not treat future months as zero.
+WITH FirstPurchase AS (
+    SELECT CustomerID, MIN(LastPurchaseDate) AS FirstOrder
+    FROM #Orders
+    GROUP BY CustomerID
+),
+Cohorts AS (
+    SELECT CustomerID,
+           DATEFROMPARTS(YEAR(FirstOrder), MONTH(FirstOrder), 1) AS CohortMonth
+    FROM FirstPurchase
+),
+CohortSize AS (
+    SELECT CohortMonth, COUNT(*) AS CohortCustomers
+    FROM Cohorts GROUP BY CohortMonth
+),
+Activity AS (
+    SELECT DISTINCT CustomerID,
+           DATEFROMPARTS(YEAR(LastPurchaseDate), MONTH(LastPurchaseDate), 1) AS ActivityMonth
+    FROM #Orders
+)
+SELECT c.CohortMonth, DATEDIFF(month, c.CohortMonth, a.ActivityMonth) AS MonthIndex,
+       a.ActivityMonth, s.CohortCustomers, COUNT(*) AS ActiveCustomers,
+       ROUND(100.0 * COUNT(*) / NULLIF(s.CohortCustomers, 0), 2) AS RetentionPct,
+       CASE WHEN EOMONTH(a.ActivityMonth) >
+                 (SELECT MAX(CAST(InvoiceDate AS date)) FROM #Purchases)
+            THEN 'Partial' ELSE 'Complete' END AS MonthCoverage
+FROM Cohorts AS c
+JOIN Activity AS a ON a.CustomerID = c.CustomerID
+JOIN CohortSize AS s ON s.CohortMonth = c.CohortMonth
+GROUP BY c.CohortMonth, a.ActivityMonth, s.CohortCustomers
+ORDER BY c.CohortMonth, MonthIndex;
+
+-- 18. Time to second order (observed repeat buyers only)
+WITH SequencedOrders AS (
+    SELECT CustomerID, LastPurchaseDate,
+           ROW_NUMBER() OVER (PARTITION BY CustomerID
+                              ORDER BY LastPurchaseDate, InvoiceNo) AS OrderNumber
+    FROM #Orders
+),
+PurchaseGap AS (
+    SELECT CustomerID,
+           MIN(CASE WHEN OrderNumber = 1 THEN LastPurchaseDate END) AS FirstOrder,
+           MIN(CASE WHEN OrderNumber = 2 THEN LastPurchaseDate END) AS SecondOrder
+    FROM SequencedOrders
+    WHERE OrderNumber <= 2
+    GROUP BY CustomerID
+)
+SELECT COUNT(*) AS ObservedRepeatBuyers,
+       ROUND(AVG(CAST(DATEDIFF_BIG(second, FirstOrder, SecondOrder)
+                      AS decimal(28,6)) / 86400.0), 2) AS AvgDaysToSecondOrder
+FROM PurchaseGap
+WHERE SecondOrder IS NOT NULL;
+
+-- 19. Cancellation-coded line rate by country (raw data)
+-- This is a line-level rate, not a share of cancelled orders or a refund rate.
+SELECT Country, COUNT_BIG(*) AS RawLines,
+       SUM(CASE WHEN InvoiceNo LIKE 'C%' THEN 1 ELSE 0 END) AS CancellationLines,
+       ROUND(100.0 * SUM(CASE WHEN InvoiceNo LIKE 'C%' THEN 1 ELSE 0 END)
+                   / NULLIF(COUNT_BIG(*), 0), 2) AS CancellationLinePct
+FROM dbo.OnlineRetail
+GROUP BY Country
+ORDER BY CancellationLinePct DESC, RawLines DESC;
+
+-- 20. SQL-based RFM scoring and rule-based segments
+-- NTILE divides ranked customers into approximate quintiles; tie-breaking
+-- uses CustomerID for repeatability. These segments are NOT K-Means labels.
+WITH Scores AS (
+    SELECT CustomerID, Recency, Frequency, Monetary,
+           NTILE(5) OVER (ORDER BY Recency DESC, CustomerID) AS RScore,
+           NTILE(5) OVER (ORDER BY Frequency ASC, CustomerID) AS FScore,
+           NTILE(5) OVER (ORDER BY Monetary ASC, CustomerID) AS MScore
+    FROM #RFM
+),
+Segments AS (
+    SELECT *,
+           CASE WHEN RScore >= 4 AND FScore >= 4 AND MScore >= 4 THEN 'Champions'
+                WHEN RScore <= 2 AND FScore >= 3 THEN 'At Risk'
+                WHEN RScore >= 4 AND FScore <= 2 THEN 'Emerging'
+                WHEN FScore >= 4 THEN 'Loyal'
+                ELSE 'Other' END AS RuleBasedSegment
+    FROM Scores
+)
+SELECT RuleBasedSegment, COUNT(*) AS Customers,
+       ROUND(AVG(CAST(Recency AS decimal(19,2))), 2) AS AvgRecency,
+       ROUND(AVG(CAST(Frequency AS decimal(19,2))), 2) AS AvgFrequency,
+       ROUND(SUM(Monetary), 2) AS Revenue
+FROM Segments
+GROUP BY RuleBasedSegment
+ORDER BY Revenue DESC;
 
 -- K-Means clustering is performed in the Python notebook, not in SQL.
 -- The original report contains the measured Python metrics. SQL results may
