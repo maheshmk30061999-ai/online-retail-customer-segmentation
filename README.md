@@ -1,8 +1,8 @@
-# Online Retail Analytics & Customer Segmentation
+# Online Retail Analysis and Customer Segmentation
 
 **SQL Server (T-SQL) · Python · pandas · scikit-learn · RFM · K-Means**
 
-An end-to-end retail analytics portfolio addressing two business questions: **what drives purchase revenue, and how can customer buying patterns inform retention strategies?**
+The top 10% of customers generated **61.45% of purchase revenue** across 18,532 orders. I used SQL Server to analyse purchases and Python to group 4,338 customers into four segments based on how recently they bought, how often they ordered and how much they spent.
 
 [SQL analysis](Online_Retail_Analysis.sql) · [Python notebook](Online_Retail_Customer_Segmentation.ipynb) · [Validated KPI results](KPI_Validation.md) · [Capstone report](Online_Retail_Submission_Report.pdf)
 
@@ -42,7 +42,7 @@ Revenue is in dataset monetary units; refunds and cancellations are excluded. **
 | Emerging | 826 | 5.17% |
 | At Risk | 1,635 | 6.33% |
 
-**Business insight:** Champions account for about 16% of customers but contribute 64.45% of cleaned purchase revenue, supporting targeted retention rather than blanket discounts.
+The Champions cluster contains about 16% of customers and accounts for 64.45% of purchase revenue. This group comes from the clustering model. The top 10% figure above ranks customers by spending alone.
 
 ## Analysis workflow
 
@@ -116,3 +116,6 @@ The selected model's silhouette score is **0.3368**; two clusters scored **0.434
 - Data import, floating-point arithmetic, SQL collation and software versions may affect exact reproduction.
 - Clusters and retrospective cohort patterns are descriptive; marketing recommendations require testing.
 
+---
+
+[Mahesh S · Project portfolio](https://github.com/maheshmk30061999-ai) · [LinkedIn](https://www.linkedin.com/in/mahesh-s-a77529334-mr/)
